@@ -1,0 +1,14 @@
+# Dependencies for reproducing manuscript results.
+# Model training and optimization are not required.
+
+numpy==2.2.4
+pandas==2.2.3
+scipy==1.15.2
+matplotlib==3.10.1
+networkx==3.4.2
+scikit-learn==1.6.1
+pyarrow==26.0.1
+
+# Notebook execution
+jupyter
+ipykernel

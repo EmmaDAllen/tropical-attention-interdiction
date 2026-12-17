@@ -1,0 +1,46 @@
+# Python-generated files
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Jupyter-generated files
+.ipynb_checkpoints/
+
+# IDE and operating system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Training datasets distributed as release assets
+/training_data_shortest_path*.json
+/data/training_data_shortest_path*.json
+
+# Model checkpoints distributed as release assets
+/saved_models/*.pt
+
+# Evaluation graphs distributed as release assets
+/evaluation_graphs/*.pkl
+
+# Compressed release assets
+*.tar.gz
+
+# Large consolidated evaluation results
+/results/*.parquet
+
+# Individual evaluation results
+/results/evaluation_results*.csv
+
+# Generated figures and tables
+/figures/
+/tables/
+
+# Local environment configuration
+.env
+

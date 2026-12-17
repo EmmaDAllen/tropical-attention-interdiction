@@ -1,0 +1,21 @@
+# Python 3.12.13
+# Dependencies for training, evaluation, and optimization.
+
+torch==2.6.0
+tropical-gemm[torch]==0.1.0
+schedulefree==1.4.1
+
+# Network generation and optimization
+networkx==3.4.2
+pyomo==6.10.0
+highspy==1.15.1
+
+# Numerical computing and data processing
+numpy==2.2.4
+pandas==2.2.3
+scipy==1.15.2
+scikit-learn==1.6.1
+pyarrow==26.0.1
+
+# Visualization
+matplotlib==3.10.1

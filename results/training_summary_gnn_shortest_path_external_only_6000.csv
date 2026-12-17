@@ -1,0 +1,2 @@
+model_type,problem_type,epochs,best_epoch,best_val_loss,final_val_loss,total_training_time_seconds,average_epoch_time_seconds,best_model_path,final_model_path
+gnn,shortest_path,50,48,0.5346783105747974,0.5349900304509532,3604.6927090240642,72.09385418048129,saved_models/gnn_shortest_path_external_only_6000_best_model.pt,saved_models/gnn_shortest_path_external_only_6000_final_model.pt
