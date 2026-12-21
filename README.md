@@ -1,6 +1,6 @@
 # Tropical Attention for Network Interdiction
 
-> **Pre-release draft:** Release assets, notebook execution, and installation instructions are pending final validation.
+> **Release status:** The reported computational results have been compiled. Independent execution of the release workflow, including the network-characterization notebooks, should be verified before public release.
 
 ## Overview
 
@@ -8,11 +8,11 @@ This repository contains the source code, experimental data, trained neural netw
 
 The study compares three neural network architectures:
 
-- **Tropical Attention (Tropical V2):** A transformer-based architecture incorporating tropical algebra into the attention mechanism.
+- **Tropical Transformer (`tropical_v2`):** A transformer-based architecture using the tropical attention mechanism introduced by Hashemi et al. (2025), adapted to shortest-path interdiction.
 - **Edge-Biased Transformer:** A transformer-based architecture incorporating network connectivity into the attention mechanism.
 - **Graph Neural Network (GNN):** A graph-based neural network architecture that incorporates network structure through message passing.
 
-The primary objective is to investigate out-of-distribution length generalization: the ability of these architectures to generalize to network instances with substantially longer arc sequences than those encountered during training. Additional experiments investigate the effects of network topology, training distribution, feature normalization, loss function formulation, and candidate pool size on solution quality and computational performance.
+The primary objective is to investigate out-of-distribution length generalization: the ability of these architectures to generalize to network instances with substantially longer arc sequences than those encountered during training. The primary experiments use the unfiltered One-In training distribution. Supplementary experiments investigate out-of-distribution parameter values, network topology, training distribution, network filtering, feature normalization, loss formulation, and candidate pool size.
 
 Two learning-based solution approaches are evaluated:
 
@@ -27,7 +27,9 @@ Although the source code also supports maximum-flow and minimum-cost-flow interd
 tropical-attention-interdiction/
 ├── analysis/
 │   ├── build_master_results.py
-│   └── final_evaluation_results_journal.ipynb
+│   ├── final_evaluation_results_journal.ipynb
+│   ├── training_data_dist.ipynb
+│   └── evaluation_data_dist.ipynb
 ├── data/
 │   ├── real_world_data/
 │   ├── generate_data.py
@@ -51,6 +53,8 @@ tropical-attention-interdiction/
 │   └── mip.py
 ├── results/
 ├── saved_models/
+├── figures/                         # Generated analysis outputs
+├── tables/                          # Generated analysis outputs
 ├── requirements.txt
 ├── requirements-analysis.txt
 └── README.md
@@ -60,7 +64,7 @@ The primary directories are organized as follows:
 
 | Directory | Description |
 |---|---|
-| `analysis/` | Experimental results consolidation, statistical analysis, and manuscript figure and table generation |
+| `analysis/` | Results consolidation, statistical analysis, network characterization, and manuscript figure and table generation |
 | `data/` | Network generation, preprocessing, feature construction, and real-world network data |
 | `evaluation/` | Model evaluation, candidate search, performance metrics, and network visualization |
 | `evaluation_graphs/` | Finalized evaluation network instances |
@@ -69,8 +73,10 @@ The primary directories are organized as follows:
 | `optimization/` | Mathematical programming formulations and exact solution procedures |
 | `results/` | Experimental results, training logs, training summaries, and saved dataset partitions |
 | `saved_models/` | Trained neural network checkpoints |
+| `figures/` | Generated figures |
+| `tables/` | Generated summary tables |
 
-Large experimental artifacts are distributed separately as downloadable release assets. The corresponding directories are populated when these assets are extracted.
+Large experimental artifacts are distributed separately through the release assets. The structure above omits the six primary training JSON files, which are extracted directly into the repository root. Generated output directories may be created during analysis.
 
 ## Software Requirements
 
@@ -99,14 +105,14 @@ The primary software packages used for the computational experiments include:
 | PyArrow | 26.0.1 |
 | Schedule-Free | 1.4.1 |
 
-The released optimization implementation uses Pyomo with the open-source HiGHS solver.
+The reported computational experiments and released optimization implementation use Pyomo with the open-source HiGHS solver.
 
 ## Installation
 
 Clone the repository and navigate to its root directory:
 
 ```bash
-git clone <REPOSITORY_URL>  # Replace with the repository URL
+git clone "YOUR_REPOSITORY_URL"  # Replace with the repository URL
 cd tropical-attention-interdiction
 ```
 
@@ -146,7 +152,7 @@ GPU-enabled execution requires an appropriate PyTorch installation and compatibl
 
 ## Experimental Data and Model Availability
 
-Large datasets and trained model checkpoints are intended for distribution through the repository's [Releases page](../../releases).
+Large datasets, evaluation results, and trained model checkpoints are distributed separately through the repository's [Releases page](../../releases). Download only the assets required for your chosen reproduction workflow.
 
 The experimental assets include:
 
@@ -159,7 +165,16 @@ The experimental assets include:
 | `raw_evaluation_results.tar.gz` | Individual finalized evaluation result files used to construct the consolidated dataset |
 | `SHA256SUMS.txt` | SHA-256 checksums for verifying downloaded experimental assets |
 
-Training logs, training summaries, and saved dataset partitions are included directly in the repository. The assets listed above describe the intended finalized release; the consolidated and raw evaluation results are pending completion and validation.
+Training logs, training summaries, and saved dataset partitions are included directly in the repository. The finalized analysis notebook reports 2,493,450 evaluation observations in the consolidated dataset:
+
+| Candidate pool configuration | Observations |
+|---|---:|
+| Standard (K+4) | 1,997,550 |
+| Sensitivity (K+3) | 247,950 |
+| Sensitivity (K+5) | 247,950 |
+| **Total** | **2,493,450** |
+
+Here K denotes the interdiction budget. Candidate-pool sensitivity uses the corrected mixed filtered training distribution.
 
 After downloading the desired archives, extract them from the repository root to preserve the directory structure expected by the source code.
 
@@ -169,6 +184,24 @@ For example:
 tar -xzf training_datasets.tar.gz
 tar -xzf model_checkpoints.tar.gz
 tar -xzf evaluation_graphs.tar.gz
+```
+
+These examples assume the downloaded archives are in the repository root. If stored elsewhere, substitute their actual paths. Do not extract the training archive into `data/` or the evaluation archive into `evaluation_graphs/`; the archives already encode the required directory structure.
+
+The verified training archive contains six primary JSON files at the repository root and two specialized JSON files under `data/`:
+
+| Location after extraction | Files |
+|---|---|
+| Repository root | `training_data_shortest_path_onein_reps100.json`, `training_data_shortest_path_onein_filtered.json`, and the four corrected mixed-topology datasets |
+| `data/` | `training_data_shortest_path_wood_only_6000.json`, `training_data_shortest_path_external_only_6000.json` |
+
+All nine evaluation datasets are extracted into `evaluation_graphs/`. In particular, the OOD-length datasets are named `shortest_path_ood_size_graphs.pkl` and `shortest_path_ood_size_filtered_graphs.pkl` (without a numeric suffix).
+
+The archive contents can be inspected without extraction:
+
+```bash
+tar -tzf training_datasets.tar.gz
+tar -tzf evaluation_graphs.tar.gz
 ```
 
 The integrity of downloaded release assets can be verified using:
@@ -181,7 +214,7 @@ When checking the complete checksum manifest, all listed assets must be present 
 
 ## Reproducing Manuscript Results
 
-The manuscript figures, tables, and statistical analyses are reproduced using:
+The consolidated manuscript evaluation figures, tables, and statistical analyses are reproduced using:
 
 ```text
 analysis/final_evaluation_results_journal.ipynb
@@ -203,7 +236,7 @@ Download `final_results.parquet` from the Releases page and place it in:
 results/final_results.parquet
 ```
 
-Download and extract the evaluation graph archive if required for network-characteristic analyses.
+The original training and evaluation graph archives are not required for the consolidated evaluation analyses described below. See the separate network-characterization workflow to recompute the structural statistics.
 
 ### Step 3: Execute the Analysis Notebook
 
@@ -241,6 +274,19 @@ Generated figures and tables are saved to the designated output directories with
 
 Reproducing the consolidated statistical results does not require a GPU or an optimization solver.
 
+### Reproducing Network Structural Characteristics
+
+The following notebooks support the structural characterization and feature normalization analyses reported in the manuscript and appendices:
+
+- `analysis/training_data_dist.ipynb`: Training-network characteristics for the filtered and unfiltered One-In distributions, and feature-value statistics for the corrected mixed filtered training distribution.
+- `analysis/evaluation_data_dist.ipynb`: Evaluation-network characteristics, including the filtered and unfiltered OOD-length distributions.
+
+The analyses distinguish minimum hop count (the minimum number of arcs, irrespective of cost), minimum-cost path arc count (the number of arcs along a minimum-cost path), and shortest-path cost.
+
+To recompute these results, download `training_datasets.tar.gz` and `evaluation_graphs.tar.gz`, extract them from the repository root as described above, and use the analysis dependencies. Launch Jupyter from the repository root, open each notebook within `analysis/`, and run its cells in order. The training notebook accesses primary JSON datasets from the repository root; the evaluation notebook accesses PKL datasets in `evaluation_graphs/`. Previously computed notebook outputs can be inspected without downloading the graph archives.
+
+The original data and pretrained models are not needed merely to inspect the saved notebook outputs. Only trusted pickle files and checkpoints should be loaded.
+
 ## Reconstructing the Consolidated Evaluation Dataset
 
 The individual finalized evaluation result files are also provided for researchers interested in reconstructing the consolidated dataset.
@@ -267,7 +313,7 @@ After downloading and extracting `raw_evaluation_results.tar.gz`, run the consol
 python analysis/build_master_results.py --source results --output results
 ```
 
-Review the generated audit reports for missing experiments, duplicate results, and data quality issues before using the consolidated dataset. The archive layout and this command must be verified before release.
+Review the generated audit reports for missing experiments, duplicate results, and data quality issues before using the consolidated dataset. Confirm that the reconstructed result has 2,493,450 observations and that the candidate configuration counts match those reported above. The command is an example; confirm the supported arguments and the raw archive layout before executing it.
 
 The script's available command-line arguments can be inspected using:
 
@@ -294,17 +340,17 @@ Eight unique training datasets are provided. These datasets support ten experime
 | `wood_only_6000` | Specialized training using Wood networks |
 | `external_only_6000` | Specialized training using real-world transportation networks |
 
-The graph-balanced loss and feature normalization sensitivity experiments reuse the `mixed_filtered_corrected` training dataset.
+The graph-balanced loss and feature normalization sensitivity experiments reuse the `mixed_filtered_corrected` training dataset. The revised feature normalization uses the observed maximum arc cost (55) and interdiction penalty (157); the updated training implementation enables this normalization for both `mixed_filtered_normmax` and `external_only_6000`. Checkpoint selection uses edge-averaged validation BCE for both loss formulations.
 
-The `corrected` suffix identifies the finalized versions of all four mixed-topology training distributions: `mixed_55_15_reps100_corrected`, `mixed_60_10_reps100_corrected`, `mixed_55_15_filtered_reps100_corrected`, and `mixed_filtered_corrected`. The associated models were retrained and reevaluated. Superseded datasets and results are excluded from the intended release.
+The `corrected` suffix identifies the finalized versions of all four mixed-topology training distributions: `mixed_55_15_reps100_corrected`, `mixed_60_10_reps100_corrected`, `mixed_55_15_filtered_reps100_corrected`, and `mixed_filtered_corrected`. The associated models were retrained and reevaluated. The release is intended to contain the finalized datasets and associated results rather than superseded versions.
 
 ### Training Replications
 
-Each of the three evaluated neural network architectures is trained under five training replications for each of the ten experimental training configurations, resulting in 150 best-validation-loss model checkpoints. Replication 1 uses the base experiment tag; replications 2–5 append `_v2` through `_v5`. The exact mapping from replication tags to random seeds is determined by the training implementation.
+Each of the three evaluated neural network architectures is trained under five training replications for each of the ten experimental training configurations, resulting in 150 best-validation-loss model checkpoints. Replication 1 uses the base experiment tag and random seed 1; replications 2–5 append `_v2` through `_v5` and use the corresponding random seeds.
 
 ### Training and Validation Partitions
 
-The training procedure uses a 70/15/15 training, validation, and testing split grouped by underlying graph, so interdiction-budget variants of a graph remain in the same partition. The fixed partition seed is 1, independent of the model training replication. The saved partitions include 146 physical split files for the 150 training runs because the first replication of each of the two One-In configurations shares a split file across the three architectures.
+The training procedure uses a 70/15/15 training, validation, and testing split grouped by underlying graph, so interdiction-budget variants of a graph remain in the same partition. The fixed partition seed is 1, independent of the model training replication. The saved partitions record the graph-level assignments for reproducibility. The fixed partition seed is used across architectures and training replications for each training distribution.
 
 ## Training Neural Network Models
 
@@ -316,7 +362,7 @@ Install `requirements.txt` and download and extract `training_datasets.tar.gz` f
 
 All commands should be executed from the repository root with the appropriate Python environment activated.
 
-For example, to train the Tropical Attention model using the mixed filtered training distribution:
+For example, to train the Tropical Transformer using the mixed filtered training distribution:
 
 ```bash
 PYTHONPATH=. python -u experiments/train.py \
@@ -355,7 +401,7 @@ for SEED in 1 2 3 4 5; do
 done
 ```
 
-The commands above execute the training runs sequentially. They are adapted from the original SLURM scripts; execution with the released code and finalized dataset tags remains to be verified. The original experiments used SLURM job arrays to parallelize independent training runs on the Naval Postgraduate School high-performance computing system.
+The commands above execute the training runs sequentially and are adapted from the original SLURM scripts. To reproduce the primary One-In training experiments, set `BASE_TAG="onein_reps100"` instead. The commands have not been independently rerun as part of this release review. The original experiments used SLURM job arrays to parallelize independent training runs on the Naval Postgraduate School high-performance computing system.
 
 Model checkpoints are saved in `saved_models/`, while training logs, training summaries, and dataset partitions are saved in `results/`.
 
@@ -369,7 +415,7 @@ Install `requirements.txt` and download and extract `model_checkpoints.tar.gz` a
 
 ### Evaluating an Individual Model
 
-For example, to evaluate a pretrained Tropical Attention model on the unfiltered out-of-distribution length evaluation dataset:
+For example, to evaluate a pretrained Tropical Transformer on the unfiltered out-of-distribution length evaluation dataset:
 
 ```bash
 PYTHONPATH=. python -u evaluation/evaluate.py \
@@ -463,8 +509,7 @@ The original evaluation experiments were parallelized using SLURM job arrays. Th
 
 Previously generated evaluation results are provided as release assets, allowing researchers to reproduce the manuscript analyses without repeating these evaluations.
 
-
-The example above covers the mixed filtered configuration. The specialized Wood-only and external-only configurations were evaluated on their corresponding benchmark distributions rather than the full nine-distribution suite. Candidate-pool sensitivity experiments reuse trained checkpoints and vary the number of additional candidate arcs. The standard candidate pool uses up to K+4 arcs, where K denotes the interdiction budget; the sensitivity study considers K+3 and K+5. Confirm the command-line syntax for nondefault candidate pools before documenting those commands.
+The example above covers the mixed filtered configuration. To reproduce the primary experiments, set `BASE_TAG="onein_reps100"`. The specialized Wood-only and external-only configurations were evaluated on their corresponding Wood and external benchmark distributions, respectively, rather than the full nine-distribution suite. Candidate-pool sensitivity experiments reuse the corrected mixed filtered checkpoints and vary the number of additional candidate arcs. The standard candidate pool uses up to K+4 arcs, where K denotes the interdiction budget; the sensitivity study considers K+3 and K+5. The corresponding finalized results are available in the consolidated and raw evaluation assets.
 
 ## Computational Environment
 
@@ -479,7 +524,7 @@ The original training and evaluation experiments used SLURM job arrays on the Na
 | Array tasks | 15 | 15 |
 | Maximum concurrent tasks | 3 | 3 |
 
-These are requested resources and scheduling limits, not measured runtimes or utilization. Actual runtimes are recorded in the released training summaries and evaluation results. Hardware, numerical libraries, GPU implementations, and solver settings may affect repeated runs. The released optimization implementation uses HiGHS; the solver and version used for the original reported experiments must be confirmed separately before publication.
+These are requested resources and scheduling limits, not measured runtimes or utilization. Actual runtimes are recorded in the released training summaries and evaluation results. Hardware, numerical libraries, GPU implementations, and solver settings may affect repeated runs. The original reported experiments and the released optimization implementation use Pyomo with HiGHS.
 
 ## Network Generation and Data Sources
 
@@ -487,9 +532,32 @@ The source code includes synthetic One-In and mixed-topology generation, filtere
 
 Network source references, attribution, applicable licenses, and redistribution permissions must be confirmed and documented before publication.
 
-## Citation
+## Citation and Acknowledgments
+
+### Network Interdiction Study
 
 Manuscript citation details will be added when available.
+
+### Tropical Attention
+
+The Tropical Transformer in this study builds on the tropical attention methodology of Hashemi, Pasque, Teska, and Yoshida (2025). Their original work and official implementation are acknowledged as the foundation for the attention mechanism. This repository applies the methodology to learning-based shortest-path interdiction, including task-specific network representations, training, evaluation, and candidate search.
+
+Hashemi, B., Pasque, K., Teska, C., & Yoshida, R. (2025). Tropical attention: Neural algorithmic reasoning for combinatorial algorithms. *Advances in Neural Information Processing Systems*, 38.
+
+- [Original paper (NeurIPS 2025)](https://proceedings.neurips.cc/paper_files/paper/2025/hash/8e0be7875ffe7dcfea07e35c79e1a923-Abstract-Conference.html)
+- [Official Tropical Attention GitHub repository](https://github.com/Baran-phys/Tropical-Attention)
+
+```bibtex
+@inproceedings{hashemi2025tropical,
+  title     = {Tropical Attention: Neural Algorithmic Reasoning for Combinatorial Algorithms},
+  author    = {Hashemi, Baran and Pasque, Kurt and Teska, Chris and Yoshida, Ruriko},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {38},
+  year      = {2025}
+}
+```
+
+The associated tropical matrix multiplication backend is available at [TensorBFS/tropical-gemm](https://github.com/TensorBFS/tropical-gemm). Consult the upstream repositories for their licensing and attribution requirements.
 
 ## License and Release Permissions
 
