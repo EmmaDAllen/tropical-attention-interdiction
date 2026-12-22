@@ -1,4 +1,3 @@
-
 """
 Consolidate finalized shortest-path interdiction evaluation results.
 
@@ -16,6 +15,13 @@ from itertools import product
 from pathlib import Path
 
 import pandas as pd
+from verify_evaluation_results import (
+    add_source_arguments,
+    resolve_sources,
+    graph_expectations,
+    validate_csv_identity,
+    preferred_folder,
+)
 
 
 # ------------------------------------------------------
@@ -331,12 +337,7 @@ def main():
 
     parser = argparse.ArgumentParser()
 
-    parser.add_argument(
-        "--source",
-        type=Path,
-        required=True,
-        help="Directory containing original evaluation CSVs",
-    )
+    add_source_arguments(parser)
 
     parser.add_argument(
         "--output",
@@ -347,7 +348,7 @@ def main():
 
     args = parser.parse_args()
 
-    source = args.source.expanduser().resolve()
+    source, graph_dir, training_root = resolve_sources(args)
     output = args.output.expanduser().resolve()
 
     if not source.is_dir():
@@ -358,6 +359,10 @@ def main():
     audit_dir = output / "audit"
     audit_dir.mkdir(exist_ok=True)
 
+    # Fail before importing CSVs if the graph collections overlap with training.
+    expectations = graph_expectations(graph_dir, training_root)
+    expected = expected_experiments()
+    expected_keys = set(expected[EXPERIMENT_KEYS].itertuples(index=False, name=None))
     final_dir = source / "final_results"
 
     paths = sorted(
@@ -390,17 +395,18 @@ def main():
 
             continue
 
-        distribution = metadata["training_distribution"]
+        key = tuple(metadata[k] for k in EXPERIMENT_KEYS)
+        if key not in expected_keys:
+            inventory.append({
+                "filename": path.name,
+                "result_folder": path.parent.name,
+                **metadata,
+                "status": "excluded",
+                "reason": "Experiment not in final design",
+            })
+            continue
 
-        # Preserve the original audit's directory selection.
-        if distribution in (
-            "onein_filtered",
-            "onein_reps100",
-        ):
-            expected_folder = final_dir
-
-        else:
-            expected_folder = source
+        expected_folder = preferred_folder(source, metadata)
 
         if path.parent != expected_folder:
 
@@ -419,6 +425,7 @@ def main():
             df = pd.read_csv(path, low_memory=False)
 
             df = validate_result(df, metadata, path)
+            validate_csv_identity(df, metadata, expectations)
 
             # Compare the complete schema.
             columns = set(df.columns)
@@ -578,11 +585,14 @@ def main():
 
     master_path = output / "final_results.parquet"
 
+    # Only replace the authoritative Parquet after a successful complete write.
+    temporary_path = master_path.with_suffix(".parquet.tmp")
     master.to_parquet(
-        master_path,
+        temporary_path,
         index=False,
         compression="zstd",
     )
+    temporary_path.replace(master_path)
 
     print(f"\nTotal observations: {len(master):,}")
     print(f"Total columns:      {len(master.columns):,}")

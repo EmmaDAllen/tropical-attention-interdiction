@@ -413,7 +413,12 @@ def generate_evaluation_graphs(problem_type, eval_mode):
 
     # fixed evaluation seed ensures that the same graph instances can be
     # reproduced and used consistently across all evaluated models
-    base_seed = 5
+    if problem_type == "shortest_path" and eval_mode == "id_new":
+        base_seed = 200_000_000
+    elif problem_type == "shortest_path" and eval_mode == "value_ood":
+        base_seed = 400_000_000
+    else:
+        base_seed = 5
 
     # total number of graphs expected in the completed evaluation dataset
     total_expected = len(test_settings) * reps_per_setting
@@ -442,7 +447,7 @@ def generate_evaluation_graphs(problem_type, eval_mode):
 
     # generate the requested number of graph replications for each network
     # size and density configuration
-    for n, m, min_hops in test_settings:
+    for setting_index, (n, m, min_hops) in enumerate(test_settings):
 
         for rep in range(reps_per_setting):
 
@@ -452,7 +457,10 @@ def generate_evaluation_graphs(problem_type, eval_mode):
 
             # construct a deterministic seed from the graph dimensions and
             # replication number to make each evaluation instance reproducible
-            seed = base_seed + 100000 * n + 100 * m + rep
+            if problem_type == "shortest_path" and eval_mode in ("id_new", "value_ood"):
+                seed = base_seed + (setting_index * reps_per_setting + rep) * 100_000
+            else:
+                seed = base_seed + 100000 * n + 100 * m + rep
 
 
             # MAX-FLOW GRAPH GENERATION
@@ -468,7 +476,10 @@ def generate_evaluation_graphs(problem_type, eval_mode):
 
                     # derive a unique deterministic seed for each candidate graph
                     # while preserving reproducibility of the search procedure
-                    candidate_seed = seed * 1000000 + attempt
+                    if eval_mode in ("id_new", "value_ood"):
+                        candidate_seed = seed + attempt
+                    else:
+                        candidate_seed = seed * 1000000 + attempt
 
                     # generate a candidate One-In directed network
                     G, s, t, density = generate_one_in_network(n=n,m=m,cost_low=cost_low,cost_high=cost_high,penalty_low=penalty_low,
