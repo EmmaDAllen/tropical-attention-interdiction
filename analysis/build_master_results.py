@@ -5,8 +5,6 @@ Run from the journal repository:
 
     python analysis/build_master_results.py \
         --source ~/ED-Allen-NPS-Thesis/results
-
-Original evaluation files are never modified.
 """
 
 import argparse
