@@ -1,6 +1,6 @@
 # Tropical Attention for Network Interdiction
 
-> **Release status:** The reported computational results have been compiled. Independent execution of the release workflow, including the network-characterization notebooks, should be verified before public release.
+> **Release status:** The computational results have been finalized and audited. The released synthetic evaluation networks have been verified to be independent of the corresponding training datasets. All 1,395 expected evaluation experiments were successfully consolidated, with no missing experiments, duplicate entries, or reported validation errors.
 
 ## Overview
 
@@ -21,12 +21,23 @@ Two learning-based solution approaches are evaluated:
 
 Although the source code also supports maximum-flow and minimum-cost-flow interdiction problems, the experiments associated with this manuscript focus exclusively on shortest-path interdiction.
 
+### Network Data Sources
+
+The real-world transportation network instances were derived from the following sources:
+
+- [Transportation Networks for Research](https://github.com/bstabler/TransportationNetworks): Transportation benchmark networks used for real-world training and evaluation instances.
+- Israeli and Wood (2002), *Shortest-Path Network Interdiction*: The benchmark network construction methodology adapted to generate structured grid evaluation networks.
+- A United States rail and road logistics network supplied as instructional material at the Naval Postgraduate School.
+
+The generated interdiction instances incorporate study-specific source--sink selections, arc traversal costs, and interdiction penalty calculations.
+
 ## Repository Structure
 
 ```text
 tropical-attention-interdiction/
 ├── analysis/
 │   ├── build_master_results.py
+│   ├── verify_evaluation_results.py
 │   ├── final_evaluation_results_journal.ipynb
 │   ├── training_data_dist.ipynb
 │   └── evaluation_data_dist.ipynb
@@ -112,7 +123,7 @@ The reported computational experiments and released optimization implementation 
 Clone the repository and navigate to its root directory:
 
 ```bash
-git clone "YOUR_REPOSITORY_URL"  # Replace with the repository URL
+git clone https://github.com/EmmaDAllen/tropical-attention-interdiction.git
 cd tropical-attention-interdiction
 ```
 
@@ -287,6 +298,20 @@ To recompute these results, download `training_datasets.tar.gz` and `evaluation_
 
 The original data and pretrained models are not needed merely to inspect the saved notebook outputs. Only trusted pickle files and checkpoints should be loaded.
 
+
+### Evaluation Data Verification
+
+The released synthetic evaluation datasets were audited to verify independence from the training datasets and consistency between evaluation graph files and individual evaluation results.
+
+After downloading and extracting `training_datasets.tar.gz`, `evaluation_graphs.tar.gz`, and `raw_evaluation_results.tar.gz` from the repository root, run:
+
+​```bash
+python analysis/verify_evaluation_results.py --source results
+​```
+
+The verification procedure checks the expected synthetic evaluation datasets and their corresponding result files. The finalized experiments passed all synthetic evaluation graph audits and all 900 expected synthetic evaluation result-file checks.
+
+
 ## Reconstructing the Consolidated Evaluation Dataset
 
 The individual finalized evaluation result files are also provided for researchers interested in reconstructing the consolidated dataset.
@@ -310,7 +335,7 @@ results/final_results.parquet
 After downloading and extracting `raw_evaluation_results.tar.gz`, run the consolidation script from the repository root (assuming the archive preserves the `results/` directory structure):
 
 ```bash
-python analysis/build_master_results.py --source results --output results
+python analysis/build_master_results.py --source results
 ```
 
 Review the generated audit reports for missing experiments, duplicate results, and data quality issues before using the consolidated dataset. Confirm that the reconstructed result has 2,493,450 observations and that the candidate configuration counts match those reported above. The command is an example; confirm the supported arguments and the raw archive layout before executing it.
@@ -440,6 +465,7 @@ The evaluation script accepts the following positional arguments:
 | `eval_mode` | Evaluation distribution |
 | `experiment_tag` | Training configuration and replication associated with the pretrained checkpoint |
 | `evaluation_tag` | Optional evaluation identifier specifying filtered or unfiltered synthetic evaluation networks |
+| `candidate_pool_extra` | Optional number of additional candidate arcs beyond the interdiction budget. Defaults to 4 |
 
 The available evaluation configurations are:
 
